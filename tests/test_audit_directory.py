@@ -161,14 +161,21 @@ def _run_audit(tmp_path, records, *flags):
 @pytest.mark.parametrize('case', ['empty', 'sample', 'stale', 'future', 'combined'])
 def test_check_cli_fails_for_each_export_blocker_with_complete_json(tmp_path, case):
     now = datetime.now(timezone.utc)
+    sentinel_phone = '(612) 555-0143'
     cases = {
         'empty': [],
-        'sample': [resource(is_sample=True, verified_at=now)],
-        'stale': [resource(verified_at=now - timedelta(hours=25))],
-        'future': [resource(verified_at=now + timedelta(hours=1))],
-        'combined': [resource('sample', is_sample=True, verified_at=now),
-                     resource('stale', verified_at=now - timedelta(hours=25)),
-                     resource('future', verified_at=now + timedelta(hours=1))],
+        'sample': [resource(is_sample=True, verified_at=now,
+                            phone=sentinel_phone)],
+        'stale': [resource(verified_at=now - timedelta(hours=25),
+                           phone=sentinel_phone)],
+        'future': [resource(verified_at=now + timedelta(hours=1),
+                            phone=sentinel_phone)],
+        'combined': [resource('sample', is_sample=True, verified_at=now,
+                              phone=sentinel_phone),
+                     resource('stale', verified_at=now - timedelta(hours=25),
+                              phone=sentinel_phone),
+                     resource('future', verified_at=now + timedelta(hours=1),
+                              phone=sentinel_phone)],
     }
     result = _run_audit(tmp_path, cases[case], '--check')
     assert result.returncode == 1, result.stderr
@@ -180,7 +187,11 @@ def test_check_cli_fails_for_each_export_blocker_with_complete_json(tmp_path, ca
     if case == 'combined':
         assert report['blockers'] == {'empty': False, 'sample_ids': ['sample'],
                                       'stale_ids': ['stale'], 'future_ids': ['future']}
-    for private in ('address', 'phone', 'website', '612'):
+    # Assert the full sentinel phone stays out of the report, not the bare
+    # '612' area code: the report's own digits (as_of microseconds,
+    # freshness_seconds_remaining) can contain '612' by chance, which made
+    # this check flaky.
+    for private in ('address', 'phone', 'website', sentinel_phone):
         assert private not in result.stdout
 
 
