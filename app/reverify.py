@@ -201,7 +201,9 @@ def main():
             print(json.dumps(review_queue(resources, now, within), ensure_ascii=False, indent=2))
             return
         for item in due_resources(resources, now, within):
-            print(f"{item['id']}\t{item['verified_at']}\t{item['source_url']}\t{item['action']}")
+            # Reason last: action alone cannot tell a record already blocking
+            # export (expired) from advance notice (expiring) or a bad date.
+            print(f"{item['id']}\t{item['verified_at']}\t{item['source_url']}\t{item['action']}\t{item['reason']}")
         return
     count = reverify_file(args.snapshot, set(args.checked), now)
     print(f"re-verified {count} record(s) at {now.isoformat()}")

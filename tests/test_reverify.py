@@ -45,18 +45,28 @@ def test_due_marks_samples_for_replacement():
     assert due["old-real"]["sample"] is False
 
 
-def test_due_cli_names_the_action_per_record(tmp_path, capsys, monkeypatch):
+def test_due_cli_names_the_action_and_reason_per_record(tmp_path, capsys, monkeypatch):
+    # Expired and expiring records share the reverify action: the text queue
+    # must carry the reason too, or an operator cannot tell a record already
+    # blocking export from advance notice.
+    now = datetime.now(timezone.utc)
     snapshot = tmp_path / "snapshot.json"
     snapshot.write_text(json.dumps([
-        json.loads(_record("old-real", AT - timedelta(days=3)).model_dump_json()),
-        json.loads(_record("old-sample", AT - timedelta(days=3),
+        json.loads(_record("old-real", now - timedelta(days=3)).model_dump_json()),
+        json.loads(_record("old-sample", now - timedelta(days=3),
                          is_sample=True).model_dump_json()),
+        json.loads(_record("fresh", now - timedelta(hours=23)).model_dump_json()),
     ]), encoding="utf-8")
-    monkeypatch.setattr("sys.argv", ["reverify", str(snapshot), "--due"])
+    monkeypatch.setattr("sys.argv", ["reverify", str(snapshot), "--due",
+                                     "--within-hours", "2"])
     main()
     lines = capsys.readouterr().out.strip().splitlines()
     actions = {line.split("\t")[0]: line.split("\t")[3] for line in lines}
-    assert actions == {"old-real": "reverify", "old-sample": "replace"}
+    reasons = {line.split("\t")[0]: line.split("\t")[4] for line in lines}
+    assert actions == {"old-real": "reverify", "old-sample": "replace",
+                       "fresh": "reverify"}
+    assert reasons == {"old-real": "expired", "old-sample": "expired",
+                       "fresh": "expiring"}
 
 
 def test_due_requires_aware_time():
@@ -286,7 +296,7 @@ def test_due_tsv_cli_future_action_is_not_reverify(tmp_path, capsys, monkeypatch
     before = snapshot.read_bytes()
     monkeypatch.setattr('sys.argv', ['reverify', str(snapshot), '--due'])
     main()
-    assert capsys.readouterr().out.strip().split('\t')[-1] == 'correct_timestamp'
+    assert capsys.readouterr().out.strip().split('\t')[3] == 'correct_timestamp'
     assert snapshot.read_bytes() == before
 
 
