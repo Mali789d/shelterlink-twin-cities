@@ -329,7 +329,9 @@ then oldest expired records, then soonest-expiring records, with IDs breaking ti
 Each row includes its source pointer, reason, action, UTC freshness deadline and
 seconds remaining. Future dates have no valid deadline and require timestamp
 correction, not backward re-verification; samples require replacement. The
-four-column default `--due` output also uses `correct_timestamp` for future-dated
+default `--due` output lists the same reason as a fifth column after the action,
+so advance notice (expiring) reads differently from a record already blocking
+export (expired); it also uses `correct_timestamp` for future-dated
 real records. These are review instructions, never evidence of provider checks,
 live availability or permission to publish. The command does not write dates. Re-verification compares actual UTC instants, including the repeated hour when clocks fall back: an earlier instant is refused even if its local clock reads later, and a later check is allowed even if its local clock reads earlier. This records only the named checks, not proof that they happened.
 
