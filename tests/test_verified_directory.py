@@ -116,7 +116,7 @@ def test_seed_provider_links_open_the_reviewed_service_page(seed, identity):
 def test_people_serving_people_identifies_the_actual_shelter_location(seed):
     record = next(item for item in seed if item.id == 'people-serving-people')
     assert record.name == 'People Serving People - Possibility Place'
-    assert record.address == '614 3rd Street South, Minneapolis, MN 55415'
+    assert record.address == '614 South 3rd Street, Minneapolis, MN 55415'
     assert record.phone == '(612) 332-4500'
 
 
